@@ -1,79 +1,77 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { HomeEdit } from "./shop";
+import { useState, useRef } from "react";
 import { ArrowDown, ArrowRight, ArrowLeft } from "lucide-react";
-import { looks } from "./catalog";
-import { Header } from "./store";
+import Image from "next/image";
 import Link from "next/link";
+import { looks, products } from "./catalog";
+import { Rail } from "./rail";
+
 export default function Home() {
   const [index, setIndex] = useState(0);
-  const touch = useRef(0);
-  const look = looks[index];
-  const move = (delta) =>
-    setIndex((i) => (i + delta + looks.length) % looks.length);
+  const [visible, setVisible] = useState(0);
+  const touch = useRef(null);
+  const look = looks[visible];
 
-  useEffect(() => {
-    function arrows(e) {
-      if (document.querySelector("dialog[open]")) return;
-      if (e.key === "ArrowLeft") move(-1);
-      if (e.key === "ArrowRight") move(1);
-    }
-    window.addEventListener("keydown", arrows);
-    return () => window.removeEventListener("keydown", arrows);
-  }, []);
+  function move(delta) {
+    setIndex((i) => (i + delta + looks.length) % looks.length);
+  }
+
+  function swipe(event) {
+    const start = touch.current;
+    touch.current = null;
+    if (!start) return;
+    const end = event.changedTouches[0];
+    const dx = start.clientX - end.clientX;
+    const dy = start.clientY - end.clientY;
+    if (Math.abs(dx) > Math.max(55, 1.5 * Math.abs(dy))) move(Math.sign(dx));
+  }
 
   return (
     <>
-      <main
-        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          const distance = touch.current - e.changedTouches[0].clientX;
-          if (Math.abs(distance) > 65) move(Math.sign(distance));
+      <section
+        className="hero" aria-label="Featured looks" aria-roledescription="carousel"
+        onTouchStart={(event) => { touch.current = event.touches.length === 1 ? event.touches[0] : null; }}
+        onTouchEnd={swipe}
+        onTouchCancel={() => { touch.current = null; }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") move(-1);
+          if (event.key === "ArrowRight") move(1);
         }}
       >
-        {looks.map((p, i) => (
-          <img
-            key={p.image}
-            className={"photo " + (i === index ? "active" : "")}
-            src={"/" + p.image + ".png"}
-            alt=""
-            fetchPriority={i === 0 ? "high" : "low"}
+        {looks.map((p, i) => (i === index || i === visible) && (
+          <Image
+            key={p.image} fill sizes="(max-aspect-ratio: 1/1) 125svh, 100vw" loading="eager"
+            fetchPriority="high" alt="" src={"/" + p.image + ".png"}
+            className={i === visible ? "campaign current" : "campaign"}
+            onLoad={() => { if (i === index) setVisible(i); }}
+            onError={() => { if (i === index) setIndex(visible); }}
           />
         ))}
-        <Header home />{" "}
-        <section aria-live="polite">
-          <h1 key={index}>
-            “{look.quote[0]}
-            <br />
-            <em>{look.quote[1]}”</em>
+        <div className="quote">
+          <h1 aria-live="polite" aria-atomic="true">
+            <span key={visible}>“{look.quote[0]}<br /><em>{look.quote[1]}”</em></span>
           </h1>
           <Link className="explore" href="/collection">
-            Explore collection <ArrowRight size={24} />
+            Explore collection <ArrowRight size={22} />
           </Link>
-        </section>
-        <footer>
-          <div className="count">
-            0{index + 1}
-            <span>
-              <i style={{ transform: "translateX(" + index * 100 + "%)" }} />
-            </span>
-            03
+        </div>
+        <div className="campaignNav">
+          <div className="count" aria-label={"Look " + (visible + 1) + " of " + looks.length}>
+            0{visible + 1}
+            <span><i style={{ transform: "translateX(" + visible * 100 + "%)" }} /></span>
+            0{looks.length}
           </div>
-          <a className="scrollCue" href="#edit" aria-label="Scroll to the edit">
-            <ArrowDown />
-          </a>
-          <div className="controls">
-            <button aria-label="Previous look" onClick={() => move(-1)}>
-              <ArrowLeft />
-            </button>
-            <button aria-label="Next look" onClick={() => move(1)}>
-              <ArrowRight />
-            </button>
+          <a className="scrollCue" href="#edit" aria-label="Scroll to the edit"><ArrowDown /></a>
+          <div className="direction">
+            <button aria-label="Previous look" onClick={() => move(-1)}><ArrowLeft /></button>
+            <button aria-label="Next look" onClick={() => move(1)}><ArrowRight /></button>
           </div>
-        </footer>
-      </main>
-      <HomeEdit />
+        </div>
+      </section>
+      <div id="edit" tabIndex={-1}>
+        <Rail title="The edit" items={products} shopAll />
+      </div>
     </>
   );
 }
