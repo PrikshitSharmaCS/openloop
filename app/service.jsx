@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStore } from "./store";
 import { money } from "./catalog";
@@ -129,13 +129,18 @@ export function Checkout() {
   const { profile, bag, orders, update } = useStore();
   const [shipping, ship] = useState(0);
   const [code, setCode] = useState("");
+  const [touched, setTouched] = useState(false);
+  const step = useRef(null);
   const [review, setReview] = useState(null);
   const [placed, confirm] = useState("");
   const { subtotal, amount, savings } = quoteOrder(bag, shipping, code);
+  useEffect(() => {
+    if (review || placed) step.current?.focus({ preventScroll: true });
+  }, [review, placed]);
   if (placed)
     return (
       <div className="empty">
-        <h3>Demo order confirmed</h3>
+        <h2 tabIndex={-1} ref={step}>Demo order confirmed</h2>
         <p>{placed} · No payment or shipment was made.</p>
         <Link className="solid" href="/orders">
           View orders
@@ -152,6 +157,10 @@ export function Checkout() {
           window.scrollTo(0, 0);
         }}
       >
+        <ol className="steps" aria-label="Checkout progress">
+          <li aria-current={!review ? "step" : undefined}>1. Delivery & payment</li>
+          <li aria-current={review ? "step" : undefined}>2. Review</li>
+        </ol>
         <p className="notice">
           Demo checkout · Use fictional details. No real purchases.
         </p>
@@ -179,9 +188,10 @@ export function Checkout() {
             placeholder="Try OPEN10 for 10% off"
             autoComplete="off"
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onBlur={() => setTouched(true)}
+            onChange={(e) => { setCode(e.target.value); setTouched(false); }}
           />
-          {code && (
+          {code.trim() && (savings > 0 || touched) && (
             <p role="status">
               {savings ? "10% applied" : "Check the promo code. Try OPEN10."}
             </p>
@@ -190,7 +200,7 @@ export function Checkout() {
         </div>
         {review && (
           <>
-            <h3>Review order</h3>
+            <h3 tabIndex={-1} ref={step}>Review order</h3>
             <p>
               {review.name} · {review.phone}
             </p>
@@ -210,10 +220,13 @@ export function Checkout() {
       <aside>
         <h3>Order summary</h3>
         <Lines items={bag} />
-        <p>Subtotal　{money(subtotal)}</p>
-        <p>Delivery　{shipping ? money(shipping) : "Free"}</p>
-        {savings > 0 && <p>Discount　−{money(savings)}</p>}
-        <strong aria-live="polite">Total　{money(amount)}</strong>
+        <p className="between">Subtotal <span>{money(subtotal)}</span></p>
+        <p className="between">Delivery <span>{shipping ? money(shipping) : "Free"}</span></p>
+        {savings > 0 && <p className="between">Discount <span>−{money(savings)}</span></p>}
+        {review && code.trim() && !savings && (
+          <p className="warning">No discount applied. Edit details to change the code.</p>
+        )}
+        <strong className="between checkoutTotal" aria-live="polite">Total <span>{money(amount)}</span></strong>
         {review && (
           <button
             className="solid"

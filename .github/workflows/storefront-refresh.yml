@@ -1,0 +1,57 @@
+name: Storefront preview checks
+
+on:
+  push:
+    branches: [storefront-refresh]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: storefront-refresh-validation
+  cancel-in-progress: true
+
+jobs:
+  storefront:
+    if: github.repository == 'PrikshitSharmaCS/openloop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install locked frontend dependencies
+        run: npm ci --no-fund
+      - name: Check product selection, bag and pricing
+        run: npm test
+      - name: Build storefront
+        run: npm run build
+      - name: Install browser dependencies
+        run: |
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+      - name: Exercise desktop and mobile shopping flows
+        env:
+          BASE_URL: http://127.0.0.1:3000
+        run: |
+          ./node_modules/.bin/next start -H 127.0.0.1 >"$RUNNER_TEMP/storefront.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 12 --retry-delay 1 --retry-connrefused "$BASE_URL/" -o /dev/null
+          python tests/storefront.py
+      - name: Show server errors if startup or tests fail
+        if: failure()
+        run: |
+          if test -f "$RUNNER_TEMP/storefront.log"; then
+            tail -100 "$RUNNER_TEMP/storefront.log"
+          fi
