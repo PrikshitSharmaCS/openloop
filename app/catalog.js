@@ -81,10 +81,9 @@ export const products = [...looks, ...edit].map((p, i) => ({
   sizes: i === 4 ? ["One size"] : i === 1 ? sizes.slice(1) : sizes,
 }));
 export const find = (id) => products.find((p) => p.image === id);
-export const total = (bag) => bag.reduce((sum, p) => sum + p.price, 0);
 export const pages = {
   collection: "Collection",
-  search: "Search",
+  search: "Collection",
   wishlist: "Wishlist",
   bag: "Shopping bag",
   checkout: "Checkout",
@@ -94,3 +93,15 @@ export const pages = {
   privacy: "Privacy",
   terms: "Terms",
 };
+
+export const sections = [
+  { label: "Shop all", href: "/collection" },
+  ...["Women", "Men", "Accessories"].map((label) => ({
+    label,
+    href: "/collection/" + label.toLowerCase(),
+  })),
+];
+
+export function categoryFor(pathname) {
+  return sections.slice(1).find((entry) => entry.href === pathname)?.label;
+}

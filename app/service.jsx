@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStore } from "./store";
-import { money, total } from "./catalog";
-import { Lines, Empty } from "./shop";
+import { money } from "./catalog";
+import { quoteOrder } from "./commerce.mjs";
+import { Lines, Empty } from "./purchase";
 
 function Address({ profile }) {
   return (
@@ -127,16 +128,19 @@ export function Account() {
 export function Checkout() {
   const { profile, bag, orders, update } = useStore();
   const [shipping, ship] = useState(0);
-  const [discount, apply] = useState(false);
   const [code, setCode] = useState("");
+  const [touched, setTouched] = useState(false);
+  const step = useRef(null);
   const [review, setReview] = useState(null);
   const [placed, confirm] = useState("");
-  const savings = discount ? Math.round(total(bag) * 0.1) : 0;
-  const amount = total(bag) + shipping - savings;
+  const { subtotal, amount, savings } = quoteOrder(bag, shipping, code);
+  useEffect(() => {
+    if (review || placed) step.current?.focus({ preventScroll: true });
+  }, [review, placed]);
   if (placed)
     return (
       <div className="empty">
-        <h3>Demo order confirmed</h3>
+        <h2 tabIndex={-1} ref={step}>Demo order confirmed</h2>
         <p>{placed} · No payment or shipment was made.</p>
         <Link className="solid" href="/orders">
           View orders
@@ -153,6 +157,10 @@ export function Checkout() {
           window.scrollTo(0, 0);
         }}
       >
+        <ol className="steps" aria-label="Checkout progress">
+          <li aria-current={!review ? "step" : undefined}>1. Delivery & payment</li>
+          <li aria-current={review ? "step" : undefined}>2. Review</li>
+        </ol>
         <p className="notice">
           Demo checkout · Use fictional details. No real purchases.
         </p>
@@ -178,22 +186,21 @@ export function Checkout() {
           <input
             aria-label="Promo code"
             placeholder="Try OPEN10 for 10% off"
+            autoComplete="off"
             value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              apply(e.target.value.trim().toUpperCase() === "OPEN10");
-            }}
+            onBlur={() => setTouched(true)}
+            onChange={(e) => { setCode(e.target.value); setTouched(false); }}
           />
-          {code && (
+          {code.trim() && (savings > 0 || touched) && (
             <p role="status">
-              {discount ? "10% applied" : "Invalid promo code"}
+              {savings ? "10% applied" : "Check the promo code. Try OPEN10."}
             </p>
           )}
-          <button className="solid">Review order</button>
+          <button className="solid">Review order · {money(amount)}</button>
         </div>
         {review && (
           <>
-            <h3>Review order</h3>
+            <h3 tabIndex={-1} ref={step}>Review order</h3>
             <p>
               {review.name} · {review.phone}
             </p>
@@ -204,7 +211,7 @@ export function Checkout() {
             <p>
               {shipping ? "Express" : "Standard"} · {review.payment}
             </p>
-            <button type="button" onClick={() => setReview(null)}>
+            <button type="button" className="underline" onClick={() => setReview(null)}>
               Edit details
             </button>
           </>
@@ -213,10 +220,13 @@ export function Checkout() {
       <aside>
         <h3>Order summary</h3>
         <Lines items={bag} />
-        <p>Subtotal　{money(total(bag))}</p>
-        <p>Delivery　{shipping ? money(shipping) : "Free"}</p>
-        {discount && <p>Discount　−{money(savings)}</p>}
-        <strong>Total　{money(amount)}</strong>
+        <p className="between">Subtotal <span>{money(subtotal)}</span></p>
+        <p className="between">Delivery <span>{shipping ? money(shipping) : "Free"}</span></p>
+        {savings > 0 && <p className="between">Discount <span>−{money(savings)}</span></p>}
+        {review && code.trim() && !savings && (
+          <p className="warning">No discount applied. Edit details to change the code.</p>
+        )}
+        <strong className="between checkoutTotal" aria-live="polite">Total <span>{money(amount)}</span></strong>
         {review && (
           <button
             className="solid"
