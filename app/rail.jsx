@@ -110,9 +110,13 @@ export function Rail({ title, items, shopAll = false, compact = false }) {
     const el = track.current;
     const [first, second] = el.children;
     if (!second) return;
-    const stride = second.offsetLeft - first.offsetLeft;
-    const offset = el.scrollLeft / stride;
-    const target = direction > 0 ? Math.floor(offset + 0.01) + 1 : Math.ceil(offset - 0.01) - 1;
+    // offsetLeft rounds each edge separately. Accumulated error can keep
+    // the fourth or fifth card on the same snap point when moving back.
+    const stride = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    if (stride <= 0) return;
+    const target = direction > 0
+      ? Math.floor((el.scrollLeft + 1) / stride) + 1
+      : Math.ceil((el.scrollLeft - 1) / stride) - 1;
     el.scrollTo({ left: target * stride });
   }
 

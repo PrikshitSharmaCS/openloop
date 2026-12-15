@@ -6,6 +6,31 @@ from playwright.sync_api import expect, sync_playwright
 BASE = os.getenv("BASE_URL", "http://localhost:3000").rstrip("/")
 
 
+def check_rail_stops(page):
+    """Every arrow press must reach the adjacent snap point, including at fractional widths."""
+    track = page.locator(".track")
+    forward = page.get_by_role("button", name="Next products", exact=True)
+    back = page.get_by_role("button", name="Previous products", exact=True)
+    for width in (541, 568, 592, 695, 722, 724):
+        page.set_viewport_size({"width": width, "height": 820})
+        track.scroll_into_view_if_needed()
+        stops = track.evaluate("""el => {
+            const origin = el.firstElementChild.getBoundingClientRect().left;
+            const end = el.scrollWidth - el.clientWidth;
+            return [...new Set(Array.from(el.children, card =>
+                Math.min(end, Math.round(card.getBoundingClientRect().left - origin))))];
+        }""")
+        expect(back).to_be_disabled()
+        for control, targets in [(forward, stops[1:]), (back, stops[-2::-1])]:
+            for target in targets:
+                control.click()
+                page.wait_for_function(
+                    "x => Math.abs(document.querySelector('.track').scrollLeft - x) <= 1",
+                    arg=target,
+                )
+            expect(control).to_be_disabled()
+
+
 def exercise(browser, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
     page.set_default_timeout(8000)
@@ -149,6 +174,8 @@ def exercise(browser, width, height):
     expect(page.get_by_text("Return requested", exact=True)).to_be_visible()
     link("OPENLOOP", header).click()
     check("/")
+    if width == 1280:
+        check_rail_stops(page)
     assert not errors, errors
     print(width, "passed")
     page.close()
