@@ -14,7 +14,8 @@ concurrency:
 jobs:
   storefront:
     if: github.repository == 'PrikshitSharmaCS/openloop'
-    runs-on: ubuntu-latest
+    # Playwright 1.55 ships browser dependencies for Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
