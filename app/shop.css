@@ -131,6 +131,8 @@
   .caption { font-size: 14px; gap: 4px; margin-top: 10px; }
   .grid .caption { display: flex; flex-direction: column; }
   .grid .caption .price { order: 3; }
+  /* Keep the product link clear when a pointer hovers over a narrow card. */
+  .grid .quick span { display: none; }
   .card > button { right: 7px; }
   .card .save { top: 7px; }
   .card .quick { margin-top: calc(125% - 51px); }
