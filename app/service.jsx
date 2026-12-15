@@ -1,8 +1,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useStore } from "./store";
-import { money, total } from "./catalog";
-import { Lines, Empty } from "./shop";
+import { money } from "./catalog";
+import { quoteOrder } from "./commerce.mjs";
+import { Lines, Empty } from "./purchase";
 
 function Address({ profile }) {
   return (
@@ -127,12 +128,10 @@ export function Account() {
 export function Checkout() {
   const { profile, bag, orders, update } = useStore();
   const [shipping, ship] = useState(0);
-  const [discount, apply] = useState(false);
   const [code, setCode] = useState("");
   const [review, setReview] = useState(null);
   const [placed, confirm] = useState("");
-  const savings = discount ? Math.round(total(bag) * 0.1) : 0;
-  const amount = total(bag) + shipping - savings;
+  const { subtotal, amount, savings } = quoteOrder(bag, shipping, code);
   if (placed)
     return (
       <div className="empty">
@@ -178,18 +177,16 @@ export function Checkout() {
           <input
             aria-label="Promo code"
             placeholder="Try OPEN10 for 10% off"
+            autoComplete="off"
             value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              apply(e.target.value.trim().toUpperCase() === "OPEN10");
-            }}
+            onChange={(e) => setCode(e.target.value)}
           />
           {code && (
             <p role="status">
-              {discount ? "10% applied" : "Invalid promo code"}
+              {savings ? "10% applied" : "Check the promo code. Try OPEN10."}
             </p>
           )}
-          <button className="solid">Review order</button>
+          <button className="solid">Review order · {money(amount)}</button>
         </div>
         {review && (
           <>
@@ -204,7 +201,7 @@ export function Checkout() {
             <p>
               {shipping ? "Express" : "Standard"} · {review.payment}
             </p>
-            <button type="button" onClick={() => setReview(null)}>
+            <button type="button" className="underline" onClick={() => setReview(null)}>
               Edit details
             </button>
           </>
@@ -213,10 +210,10 @@ export function Checkout() {
       <aside>
         <h3>Order summary</h3>
         <Lines items={bag} />
-        <p>Subtotal　{money(total(bag))}</p>
+        <p>Subtotal　{money(subtotal)}</p>
         <p>Delivery　{shipping ? money(shipping) : "Free"}</p>
-        {discount && <p>Discount　−{money(savings)}</p>}
-        <strong>Total　{money(amount)}</strong>
+        {savings > 0 && <p>Discount　−{money(savings)}</p>}
+        <strong aria-live="polite">Total　{money(amount)}</strong>
         {review && (
           <button
             className="solid"

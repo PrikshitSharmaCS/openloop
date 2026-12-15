@@ -1,135 +1,66 @@
 "use client";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import {
-  Search,
-  ShoppingBag,
-  Heart,
-  UserRound,
-  X,
-  ArrowRight,
-} from "lucide-react";
-import { find, pages } from "./catalog";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { find } from "./catalog";
+import { addItems } from "./commerce.mjs";
+
 const Context = createContext(null);
 export const useStore = () => useContext(Context);
 const empty = { bag: [], wishlist: [], orders: [], profile: {} };
+
+function restore() {
+  const raw = localStorage.getItem("openloop-store");
+  const saved = raw ? JSON.parse(raw) : { ...empty, bag: JSON.parse(localStorage.getItem("openloop-bag") || "[]") };
+  return {
+    ...empty,
+    ...saved,
+    bag: saved.bag
+      .filter((p) => find(p.image)?.sizes.includes(p.size))
+      .map((p) => ({ ...find(p.image), size: p.size })),
+    wishlist: saved.wishlist.filter(find),
+  };
+}
+
 export function Store({ children }) {
-  const [data, set] = useState(empty);
+  const [data, setData] = useState(empty);
   const [ready, setReady] = useState(false);
-  const [error, warn] = useState(false);
+  const [error, setError] = useState(false);
+  const [panel, setPanel] = useState(null);
+
   useEffect(() => {
     try {
-      const old = JSON.parse(
-        localStorage.getItem("openloop-store") || "null",
-      ) || {
-        ...empty,
-        bag: JSON.parse(localStorage.getItem("openloop-bag") || "[]"),
-      };
-      set({
-        ...old,
-        bag: old.bag
-          .filter((p) => find(p.image)?.sizes.includes(p.size))
-          .map((p) => ({ ...find(p.image), size: p.size })),
-      });
+      setData(restore());
     } catch {
-      warn(true);
+      setError(true);
     }
     setReady(true);
   }, []);
+
   useEffect(() => {
-    if (ready)
-      try {
-        localStorage.setItem("openloop-store", JSON.stringify(data));
-      } catch {
-        warn(true);
-      }
-  }, [ready, data]);
+    if (!ready || error) return;
+    try {
+      localStorage.setItem("openloop-store", JSON.stringify(data));
+    } catch {
+      setError(true);
+    }
+  }, [data, ready, error]);
+
   function update(changes) {
-    set((prev) => ({ ...prev, ...changes }));
+    setData((prev) => ({
+      ...prev,
+      ...(typeof changes === "function" ? changes(prev) : changes),
+    }));
   }
+
+  function add(product, size, quantity) {
+    if (!ready || !product.sizes.includes(size)) return;
+    update(({ bag }) => ({ bag: addItems(bag, product, size, quantity) }));
+    setPanel({ view: "bag", added: product.name });
+  }
+
   return (
-    <Context.Provider value={{ ...data, update, ready, error }}>
+    <Context.Provider value={{ ...data, ready, error, update, add, panel, setPanel }}>
       {children}
     </Context.Provider>
-  );
-}
-export function Header({ home = false }) {
-  const { bag, wishlist } = useStore();
-  const menu = useRef(null);
-  const path = usePathname();
-  useEffect(() => {
-    menu.current.close();
-  }, [path]);
-  return (
-    <>
-      <header className={home ? "" : "bar"}>
-        <button
-          className="menu"
-          aria-label="Menu"
-          onClick={() => menu.current.showModal()}
-        >
-          <span />
-          <b>Menu</b>
-        </button>
-        <Link href="/" className="brand">
-          OPENLOOP
-        </Link>
-        <nav>
-          <Link href="/search" aria-label="Search">
-            <Search />
-          </Link>
-          {!home && (
-            <>
-              <Link href="/account" aria-label="My account" className="desktop">
-                <UserRound />
-              </Link>
-              <Link href="/wishlist" aria-label="Wishlist">
-                <Heart fill={wishlist.length ? "currentColor" : "none"} />
-              </Link>
-            </>
-          )}
-          <Link href="/bag" aria-label={"Bag, " + bag.length + " items"}>
-            <ShoppingBag />
-            {bag.length > 0 && <small>{bag.length}</small>}
-          </Link>
-        </nav>
-      </header>
-      <dialog
-        ref={menu}
-        aria-label="Menu"
-        onClick={(e) => {
-          if (e.clientX < menu.current.getBoundingClientRect().left)
-            menu.current.close();
-        }}
-      >
-        <div className="top">
-          <h2>Menu</h2>
-          <button aria-label="Close" onClick={() => menu.current.close()}>
-            <X />
-          </button>
-        </div>
-        {[
-          "",
-          "collection",
-          "search",
-          "wishlist",
-          "bag",
-          "account",
-          "orders",
-          "help",
-        ].map((key) => (
-          <Link
-            className="link"
-            key={key}
-            href={"/" + key}
-            onClick={() => menu.current.close()}
-          >
-            {pages[key] || "Home"}
-            <ArrowRight />
-          </Link>
-        ))}
-      </dialog>
-    </>
   );
 }

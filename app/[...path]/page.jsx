@@ -1,17 +1,25 @@
-import { products, pages, find } from "../catalog";
+import { products, pages, find, sections, categoryFor } from "../catalog";
 import Shop from "../shop";
+
 export const dynamicParams = false;
+
 export function generateStaticParams() {
   return [
     ...Object.keys(pages).map((page) => ({ path: [page] })),
+    ...sections.slice(1).map(({ href }) => ({ path: href.slice(1).split("/") })),
     ...products.map((p) => ({ path: ["product", p.image] })),
   ];
 }
+
 export async function generateMetadata({ params }) {
-  const [page, id] = (await params).path;
-  return { title: (find(id)?.name || pages[page]) + " — OpenLoop" };
+  const { path } = await params;
+  const [page, id] = path;
+  const title = page === "product" ? find(id).name : categoryFor("/" + path.join("/")) || pages[page];
+  return { title: title + " — OpenLoop" };
 }
+
 export default async function Page({ params }) {
-  const [page, id] = (await params).path;
-  return <Shop key={id || page} page={page} id={id} />;
+  const { path } = await params;
+  const [page, id] = path;
+  return <Shop key={path.join("/")} page={page} id={id} category={categoryFor("/" + path.join("/"))} />;
 }
