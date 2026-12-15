@@ -12,6 +12,7 @@ test("search combines colour, material and category without matching women for m
   assert.deepEqual(search("  sage shi "), ["linen"]);
   assert.deepEqual(search("brown bag"), ["crescent"]);
   assert.deepEqual(search("sweaters"), ["knit"]);
+  assert.deepEqual(search("red dresses"), ["dress"]);
   assert.deepEqual(search("not-an-item"), []);
   assert.deepEqual(search(" "), products.map((p) => p.image));
 });

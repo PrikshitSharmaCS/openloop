@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { LayoutGrid, Columns3 } from "lucide-react";
+import { LayoutGrid, Columns3, ZoomIn, ZoomOut } from "lucide-react";
 import { useStore } from "./store";
 import { find, products, pages, sizes, money } from "./catalog";
 import { listProducts } from "./commerce.mjs";
@@ -54,12 +54,39 @@ function Listing({ page, category }) {
   );
 }
 
+function ProductPhoto({ p }) {
+  const [zoom, setZoom] = useState(false);
+
+  function position(event) {
+    const frame = event.currentTarget;
+    const rect = frame.getBoundingClientRect();
+    const keyboard = event.type === "click" && event.detail === 0;
+    const x = keyboard ? 50 : (event.clientX - rect.left) * 100 / rect.width;
+    const y = keyboard ? 50 : (event.clientY - rect.top) * 100 / rect.height;
+    frame.parentElement.style.setProperty("--origin", x + "% " + y + "%");
+  }
+
+  return (
+    <div className="productPhoto" data-zoom={zoom}>
+      <Photo p={p} variant="detail" />
+      <button
+        aria-label="Zoom product photo" aria-pressed={zoom}
+        onClick={(event) => { if (!zoom) position(event); setZoom(!zoom); }}
+        onPointerMove={(event) => { if (zoom && event.pointerType === "mouse") position(event); }}
+        onKeyDown={(event) => { if (event.key === "Escape") setZoom(false); }}
+      >
+        <span>{zoom ? <ZoomOut size={20} /> : <ZoomIn size={20} />}</span>
+      </button>
+    </div>
+  );
+}
+
 function Product({ p }) {
   return (
     <>
       <Link className="back" href="/collection">← Collection</Link>
       <div className="pair product">
-        <Photo p={p} variant="detail" />
+        <ProductPhoto p={p} />
         <div className="productInfo">
           <div className="eyebrow">{p.category} / {p.color}</div>
           <h1>{p.name}</h1>

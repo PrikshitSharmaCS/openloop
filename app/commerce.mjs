@@ -2,9 +2,9 @@
 const keywords = {
   leather: "jacket outerwear burgundy maroon",
   knit: "jumper knitwear wool white winter",
-  dress: "red occasion evening",
+  dress: "red occasion evening dresses",
   linen: "green summer shirts",
-  crescent: "handbag purse brown accessory",
+  crescent: "handbag purse brown accessory bags",
   blazer: "jacket tailoring beige neutral",
 };
 

@@ -41,7 +41,7 @@ export default function Home() {
       >
         {looks.map((p, i) => (i === index || i === visible) && (
           <Image
-            key={p.image} fill sizes="100vw" loading="eager"
+            key={p.image} fill sizes="(max-aspect-ratio: 1/1) 125svh, 100vw" loading="eager"
             fetchPriority="high" alt="" src={"/" + p.image + ".png"}
             className={i === visible ? "campaign current" : "campaign"}
             onLoad={() => { if (i === index) setVisible(i); }}
