@@ -96,7 +96,7 @@ export const pages = {
 
 export const sections = [
   { label: "Shop all", href: "/collection" },
-  ...["Women", "Men", "Accessories"].map((label) => ({
+  ...["Men", "Women", "Accessories"].map((label) => ({
     label,
     href: "/collection/" + label.toLowerCase(),
   })),
