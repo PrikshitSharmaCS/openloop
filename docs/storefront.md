@@ -1,6 +1,6 @@
 # OpenLoop storefront preview
 
-The frontend uses six sample products and a browser-local guest session. Use fictional contact details. No payments, messages or shipments leave the browser.
+The frontend uses six sample products and a browser-local guest session. Use fictional contact details. No payments, messages or shipments leave the browser. See the [backend plan](backend-flow.md) for the proposed transition to Medusa.
 
 ## Run and check
 
@@ -27,7 +27,8 @@ On `PrikshitSharmaCS/openloop`, pushes to `storefront-refresh` trigger [Storefro
 
 ## Interaction notes
 
-- Use the OpenLoop logo to return to the start. The shared header keeps category links visible. Search expands below it. Type “sage” or “men's knit”, use the arrow keys to focus a match, and press Escape to dismiss. The old `/search` address still works.
+- Use the OpenLoop logo to return to the start. The sticky header shows Shop all, Men, Women and Accessories under the logo on desktop. On phones, open the hamburger menu for these links and My account. Search stays beside the menu button.
+- Search slides down from the header and starts at the left page margin. Type “sage” or “men's knit”, use the arrow keys to focus a match, and press Escape to dismiss. Reduced motion is respected. The old `/search` address still works.
 - The campaign only changes on user input. The edit begins in view. Its next item extends past the edge to show that the row scrolls. Swipe, drag, use a trackpad or choose previous and next. Collection pages have an alternate grid.
 - On product pages, click or tap the photo to magnify the selected area. With the keyboard, focus the photo and press Enter to zoom in the centre. Escape resets the zoom.
 - Quick add opens a size and quantity selector. The bag keeps sizes separate, merges matching variants, and supports undo. OPEN10 discounts the items by 10% before express delivery is added. The review step precedes simulated order placement.
