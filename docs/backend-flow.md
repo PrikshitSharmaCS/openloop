@@ -13,22 +13,22 @@ For either path, check the upstream repositories for licence terms, paid feature
 
 ## First working flow
 
-**Open Leather Bomber → select M → add one → reload the bag → see the same size, quantity and current price.**
+**Open Leather Bomber → select M → add one → reload the cart → see the same size, quantity and current price.**
 
 1. Run Medusa locally with a test database. Create one product with distinct size variants, stable IDs, prices and stock. Keep the existing `/product/leather` address.
 2. Load the product through Next.js. Show loading, unavailable and retry states. Read available sizes from Medusa.
-3. Send the variant ID and quantity when the shopper taps **Add to bag**. Medusa validates availability, calculates totals and returns the cart. Keep the guest session in a secure, HTTP-only cookie. Check ownership on every cart request.
+3. Send the variant ID and quantity when the shopper taps **Add to Cart**. Medusa validates availability, calculates totals and returns the cart. Keep the guest session in a secure, HTTP-only cookie. Check ownership on every cart request.
 4. Reload the page and fetch that cart again. Try a second browser session, an invalid size, a changed price and a sold-out size. Confirm that another shopper cannot open the cart and that errors preserve the shopper's selections.
 
-Only expand to the other five sample products when this works on desktop and mobile.
+Only expand to the rest of the sample catalogue when this works on desktop and mobile.
 
 ## Build order and checks
 
 | Step | Connect | Evidence before moving on |
 | --- | --- | --- |
-| 1. Catalogue and bag | Complete the first flow. Map all six items to product handles and variant IDs. Replace image-based lookups and the static product route list. | A newly published product opens without a frontend rebuild. Sizes stay separate, identical variants merge and a stale price is corrected. |
-| 2. Accounts and wishlist | Add sign-in, guest cart transfer, saved addresses and favourites. Define how to resolve duplicates when a guest signs in. | Signing in twice never doubles a quantity. After logout, a second account cannot see the first account's data. |
-| 3. Search and collections | Sync catalogue changes to a search index. Preserve category, size, colour and sort choices. Fall back to catalogue browsing during an outage. | A renamed or withdrawn item updates in search. Rebuilding the index restores results. The bag always rechecks price and stock with Medusa. |
+| 1. Catalogue and cart | Complete the first flow. Map all sample items to product handles and variant IDs. Replace image-based lookups and the static product route list. | A newly published product opens without a frontend rebuild. Sizes stay separate, identical variants merge and a stale price is corrected. |
+| 2. Accounts | Add sign-in, guest cart transfer and saved addresses. Define how to resolve duplicates when a guest signs in. | Signing in twice never doubles a quantity. After logout, a second account cannot see the first account's data. |
+| 3. Search and collections | Sync catalogue changes to a search index. Preserve category, size, colour and sort choices. Fall back to catalogue browsing during an outage. | A renamed or withdrawn item updates in search. Rebuilding the index restores results. The cart always rechecks price and stock with Medusa. |
 | 4. Checkout and payments | Validate address, tax, promotion, delivery price and inventory on the server. Use sandbox payments first. Verify signed provider events and reconcile delayed or failed attempts. | Two buyers racing for the last unit cannot both buy it. Retrying checkout or replaying a webhook creates no duplicate order or charge. A browser redirect alone cannot mark an order paid. |
 | 5. Orders and returns | Replace simulated actions with authorised admin, carrier and payment events. Add tracking, cancellations, return approval, refunds and stock adjustments. | A test order can be shipped, delivered, returned and refunded once. A shopper cannot mark an order delivered. If sellers participate, reconcile per-seller balances after refunds. |
 | 6. Launch checks | Verify role permissions, rate limits, private data handling, backups, monitoring, support, policies and rollback. Run the full shopping flow in staging. | Restore a backup, exercise payment failure recovery and verify alerts with sample data before accepting real orders. |
